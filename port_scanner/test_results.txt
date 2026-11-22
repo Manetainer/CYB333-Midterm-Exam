@@ -1,0 +1,167 @@
+[harness] test listeners running on 127.0.0.1 ports (8080, 8085)
+
+======================================================================
+1. Common ports on localhost (22, 21, 80, 443)
+$ python port_scanner.py 127.0.0.1 -p 21,22,80,443 -v
+======================================================================
+Starting scan of 127.0.0.1 (127.0.0.1): 4 port(s), timeout 1.0s, 4 threads
+
+Scan report for 127.0.0.1 (127.0.0.1)
+PORT    STATE     SERVICE
+--------------------------------
+21      closed    ftp
+22      closed    ssh
+80      closed    http
+443     closed    https
+--------------------------------
+Scanned 4 ports in 0.00s: 0 open, 4 closed, 0 filtered
+[exit code: 0]
+
+======================================================================
+2. Custom port range on localhost (8075-8090)
+$ python port_scanner.py localhost -p 8075-8090 -v
+======================================================================
+Starting scan of localhost (127.0.0.1): 16 port(s), timeout 1.0s, 16 threads
+
+Scan report for localhost (127.0.0.1)
+PORT    STATE     SERVICE
+--------------------------------
+8075    closed    -
+8076    closed    -
+8077    closed    -
+8078    closed    -
+8079    closed    -
+8080    open      http-alt
+8081    closed    tproxy
+8082    closed    -
+8083    closed    -
+8084    closed    -
+8085    open      -
+8086    closed    -
+8087    closed    -
+8088    closed    omniorb
+8089    closed    -
+8090    closed    -
+--------------------------------
+Scanned 16 ports in 0.00s: 2 open, 14 closed, 0 filtered
+[exit code: 0]
+
+======================================================================
+3. Selected ports on scanme.nmap.org
+$ python port_scanner.py scanme.nmap.org -p 22,80,443,9929,31337 -v -t 2
+======================================================================
+Error: could not resolve 'scanme.nmap.org': Name or service not known
+Check your network/DNS connection and try again.
+[exit code: 1]
+
+======================================================================
+4a. Invalid port: 0
+$ python port_scanner.py 127.0.0.1 -p 0
+======================================================================
+usage: port_scanner.py [-h] [-p PORTS] [-t TIMEOUT] [--threads THREADS] [-v]
+                       host
+port_scanner.py: error: port 0 is out of range (1-65535)
+[exit code: 2]
+
+======================================================================
+4b. Invalid port: 70000
+$ python port_scanner.py 127.0.0.1 -p 70000
+======================================================================
+usage: port_scanner.py [-h] [-p PORTS] [-t TIMEOUT] [--threads THREADS] [-v]
+                       host
+port_scanner.py: error: port 70000 is out of range (1-65535)
+[exit code: 2]
+
+======================================================================
+4c. Invalid port: not a number
+$ python port_scanner.py 127.0.0.1 -p abc
+======================================================================
+usage: port_scanner.py [-h] [-p PORTS] [-t TIMEOUT] [--threads THREADS] [-v]
+                       host
+port_scanner.py: error: 'abc' is not a valid port or port range
+[exit code: 2]
+
+======================================================================
+4d. Invalid range: start greater than end
+$ python port_scanner.py 127.0.0.1 -p 100-50
+======================================================================
+usage: port_scanner.py [-h] [-p PORTS] [-t TIMEOUT] [--threads THREADS] [-v]
+                       host
+port_scanner.py: error: invalid range '100-50': start is greater than end
+[exit code: 2]
+
+======================================================================
+5a. Unauthorized host is refused
+$ python port_scanner.py example.com -p 80
+======================================================================
+usage: port_scanner.py [-h] [-p PORTS] [-t TIMEOUT] [--threads THREADS] [-v]
+                       host
+port_scanner.py: error: 'example.com' is not an authorized target. Allowed targets: 127.0.0.1, localhost, scanme.nmap.org
+[exit code: 2]
+
+======================================================================
+5b. Unresolvable/unreachable host (DNS failure)
+$ python port_scanner.py scanme.nmap.org -p 80 -t 2
+======================================================================
+Error: could not resolve 'scanme.nmap.org': Name or service not known
+Check your network/DNS connection and try again.
+[exit code: 1]
+
+======================================================================
+6a. Performance: 100 ports
+$ python port_scanner.py 127.0.0.1 -p 1-100
+======================================================================
+Starting scan of 127.0.0.1 (127.0.0.1): 100 port(s), timeout 1.0s, 100 threads
+
+Scan report for 127.0.0.1 (127.0.0.1)
+PORT    STATE     SERVICE
+--------------------------------
+(no open ports found)
+--------------------------------
+Scanned 100 ports in 0.00s: 0 open, 100 closed, 0 filtered
+[exit code: 0]
+
+======================================================================
+6b. Performance: 1024 ports
+$ python port_scanner.py 127.0.0.1 -p 1-1024
+======================================================================
+Starting scan of 127.0.0.1 (127.0.0.1): 1024 port(s), timeout 1.0s, 100 threads
+
+Scan report for 127.0.0.1 (127.0.0.1)
+PORT    STATE     SERVICE
+--------------------------------
+(no open ports found)
+--------------------------------
+Scanned 1024 ports in 0.02s: 0 open, 1024 closed, 0 filtered
+[exit code: 0]
+
+======================================================================
+6c. Performance: 10000 ports
+$ python port_scanner.py 127.0.0.1 -p 1-10000
+======================================================================
+Starting scan of 127.0.0.1 (127.0.0.1): 10000 port(s), timeout 1.0s, 100 threads
+
+Scan report for 127.0.0.1 (127.0.0.1)
+PORT    STATE     SERVICE
+--------------------------------
+2024    open      -
+8080    open      http-alt
+8085    open      -
+--------------------------------
+Scanned 10000 ports in 0.16s: 3 open, 9997 closed, 0 filtered
+[exit code: 0]
+
+======================================================================
+6d. Performance: 1024 ports, 1 thread
+$ python port_scanner.py 127.0.0.1 -p 1-1024 --threads 1
+======================================================================
+Starting scan of 127.0.0.1 (127.0.0.1): 1024 port(s), timeout 1.0s, 1 threads
+
+Scan report for 127.0.0.1 (127.0.0.1)
+PORT    STATE     SERVICE
+--------------------------------
+(no open ports found)
+--------------------------------
+Scanned 1024 ports in 0.01s: 0 open, 1024 closed, 0 filtered
+[exit code: 0]
+
