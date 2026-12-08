@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+!/usr/bin/env python3
 """Simple TCP echo server.
 
 Listens on a host/port, accepts one client at a time, and replies to each
@@ -11,12 +11,24 @@ Usage:
 import argparse
 import logging
 import socket
+import sys
 
 BUFFER_SIZE = 1024   # Max bytes to read per recv() call
 ENCODING = "utf-8"   # Text encoding used on the wire
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [SERVER] %(message)s")
 log = logging.getLogger(__name__)
+
+
+def port_number(value: str) -> int:
+    """argparse type: accept only valid TCP port numbers (1-65535)."""
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a number") from None
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError(f"port {port} is out of range (1-65535)")
+    return port
 
 
 def handle_client(conn: socket.socket, addr: tuple) -> None:
@@ -46,8 +58,8 @@ def handle_client(conn: socket.socket, addr: tuple) -> None:
                 break
 
 
-def run_server(host: str, port: int) -> None:
-    """Create a listening socket and serve clients sequentially."""
+def run_server(host: str, port: int) -> int:
+    """Create a listening socket and serve clients sequentially. Returns an exit code."""
     # AF_INET = IPv4, SOCK_STREAM = TCP
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_sock:
         # Allow quick restarts without "Address already in use" errors
@@ -57,7 +69,7 @@ def run_server(host: str, port: int) -> None:
             server_sock.bind((host, port))
         except OSError as exc:
             log.error("Could not bind to %s:%s - %s", host, port, exc)
-            return
+            return 1
 
         server_sock.listen()  # Start accepting connections
         log.info("Listening on %s:%s (Ctrl+C to stop)", host, port)
@@ -65,17 +77,22 @@ def run_server(host: str, port: int) -> None:
         try:
             while True:
                 conn, addr = server_sock.accept()  # Blocks until a client connects
-                handle_client(conn, addr)
+                try:
+                    handle_client(conn, addr)
+                except OSError as exc:
+                    # One misbehaving client must not take the whole server down
+                    log.error("Error while serving %s:%s - %s", *addr, exc)
         except KeyboardInterrupt:
             log.info("Shutting down")
+    return 0
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simple TCP echo server")
     parser.add_argument("--host", default="127.0.0.1", help="Interface to bind (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=65432, help="Port to listen on (default: 65432)")
+    parser.add_argument("--port", type=port_number, default=65432, help="Port to listen on (default: 65432)")
     args = parser.parse_args()
-    run_server(args.host, args.port)
+    sys.exit(run_server(args.host, args.port))
 
 
 if __name__ == "__main__":
