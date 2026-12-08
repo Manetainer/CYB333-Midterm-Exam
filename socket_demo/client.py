@@ -18,6 +18,17 @@ ENCODING = "utf-8"
 TIMEOUT_SECONDS = 5  # Don't hang forever if the server stops responding
 
 
+def port_number(value: str) -> int:
+    """argparse type: accept only valid TCP port numbers (1-65535)."""
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a number") from None
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError(f"port {port} is out of range (1-65535)")
+    return port
+
+
 def run_client(host: str, port: int, messages: list[str]) -> int:
     """Connect to the server, exchange messages, and return an exit code."""
     try:
@@ -55,7 +66,7 @@ def run_client(host: str, port: int, messages: list[str]) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simple TCP client")
     parser.add_argument("--host", default="127.0.0.1", help="Server address (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=65432, help="Server port (default: 65432)")
+    parser.add_argument("--port", type=port_number, default=65432, help="Server port (default: 65432)")
     parser.add_argument("messages", nargs="*", default=["Hello, server!"], help="Messages to send")
     args = parser.parse_args()
     sys.exit(run_client(args.host, args.port, args.messages))
